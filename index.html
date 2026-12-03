@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>NFL Survivor Pool Tracker — Prototype</title>
+<style>
+  :root{
+    --bg:#0f172a; --panel:#1e293b; --panel2:#243244; --accent:#3b82f6;
+    --good:#22c55e; --bad:#ef4444; --warn:#f59e0b; --text:#e2e8f0; --muted:#94a3b8;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--text);}
+  header{background:#111827;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #334155;}
+  header h1{font-size:18px;margin:0;}
+  #headerRight{display:flex;align-items:center;gap:14px;}
+  #roleBadge{font-size:12px;padding:3px 10px;border-radius:12px;background:var(--panel2);color:var(--text);}
+  #roleBadge.admin{background:rgba(245,158,11,.18);color:var(--warn);}
+  #roleBadge.participant{background:rgba(59,130,246,.18);color:var(--accent);}
+  #btnSwitchRole{background:transparent;border:1px solid #475569;color:var(--muted);padding:5px 10px;border-radius:6px;font-size:12px;cursor:pointer;}
+  #perf{font-size:12px;color:var(--muted);}
+  nav{display:flex;gap:4px;padding:10px 20px 0;background:#111827;flex-wrap:wrap;}
+  nav button{background:var(--panel);color:var(--text);border:1px solid #334155;border-bottom:none;
+    padding:10px 18px;cursor:pointer;border-radius:8px 8px 0 0;font-size:14px;}
+  nav button.active{background:var(--panel2);color:#fff;font-weight:600;}
+  nav button:disabled{opacity:.35;cursor:not-allowed;}
+  .screen{display:none;padding:20px;max-width:1100px;margin:0 auto;}
+  .screen.active{display:block;}
+  .card{background:var(--panel);border:1px solid #334155;border-radius:10px;padding:16px;margin-bottom:16px;}
+  .card h2{margin-top:0;font-size:16px;color:#fff;}
+  label{font-size:13px;color:var(--muted);display:block;margin:8px 0 4px;}
+  select,input[type=text],input[type=number]{width:100%;padding:8px;border-radius:6px;border:1px solid #334155;
+    background:#0b1220;color:var(--text);font-size:14px;}
+  button.btn{background:var(--accent);color:#fff;border:none;padding:9px 16px;border-radius:6px;cursor:pointer;
+    font-size:14px;margin-top:10px;margin-right:6px;}
+  button.btn.danger{background:var(--bad);}
+  button.btn.warn{background:var(--warn);color:#111;}
+  button.btn.ghost{background:transparent;border:1px solid var(--accent);color:var(--accent);}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px;}
+  th,td{padding:7px 8px;border-bottom:1px solid #334155;text-align:left;}
+  th{color:var(--muted);font-weight:600;}
+  .badge{padding:2px 8px;border-radius:12px;font-size:11px;font-weight:600;}
+  .badge.alive{background:rgba(34,197,94,.15);color:var(--good);}
+  .badge.dead{background:rgba(239,68,68,.15);color:var(--bad);}
+  .msg{padding:10px 12px;border-radius:6px;margin-top:10px;font-size:13px;}
+  .msg.err{background:rgba(239,68,68,.12);border:1px solid var(--bad);color:#fca5a5;}
+  .msg.ok{background:rgba(34,197,94,.12);border:1px solid var(--good);color:#86efac;}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;}
+  .stat{background:var(--panel2);border-radius:8px;padding:12px;text-align:center;}
+  .stat .n{font-size:22px;font-weight:700;}
+  .stat .l{font-size:11px;color:var(--muted);text-transform:uppercase;}
+  .log{max-height:160px;overflow-y:auto;font-size:12px;color:var(--muted);background:#0b1220;padding:8px;border-radius:6px;}
+  .log div{padding:3px 0;border-bottom:1px solid #1e293b;}
+  .pass{color:var(--good);} .fail{color:var(--bad);}
+  .diagram-box{border:2px dashed #475569;border-radius:10px;min-height:220px;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;color:var(--muted);text-align:center;padding:14px;}
+  .diagram-box span{font-size:12px;margin-top:6px;}
+  .diagram-box.filled{border:1px solid #334155;padding:10px;}
+  .diagram-box.filled img{max-width:100%;border-radius:6px;background:#fff;}
+  .diagram-box.filled .cap{font-size:12px;color:var(--muted);margin-top:8px;}
+  code{background:#0b1220;padding:1px 5px;border-radius:4px;}
+  .role-card{border:1px solid #334155;border-radius:10px;padding:18px;background:var(--panel2);}
+  .role-card h3{margin-top:0;}
+  .role-card ul{font-size:13px;color:var(--muted);line-height:1.6;padding-left:18px;}
+  .req-table td,.req-table th{vertical-align:top;}
+  .req-id{font-family:monospace;color:var(--accent);font-weight:700;white-space:nowrap;}
+  .persona{display:flex;gap:16px;flex-wrap:wrap;}
+  .persona .pcard{flex:1 1 260px;background:#0b1220;border:1px solid #334155;border-radius:8px;padding:14px;}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🏈 NFL Survivor Pool Tracker — Prototype</h1>
+  <div id="headerRight">
+    <span id="roleBadge">No role selected</span>
+    <button id="btnSwitchRole">Switch Role</button>
+    <div id="perf">last render: — ms</div>
+  </div>
+</header>
+
+<nav>
+  <button data-screen="home" class="active">Home</button>
+  <button data-screen="participant" id="navParticipant">Participant</button>
+  <button data-screen="admin" id="navAdmin">Admin</button>
+  <button data-screen="tests" id="navTests">Test Panel</button>
+  <button data-screen="docs" id="navDocs">How This System Works</button>
+</nav>
+
+<!-- ============ SCREEN 0: HOME / ROLE SELECTOR ============ -->
+<section id="screen-home" class="screen active">
+  <div class="card">
+    <h2>Welcome — Choose Your Role</h2>
+    <p style="font-size:13px;color:var(--muted);">
+      This prototype has two roles. Pick the one you want to use right now — the navigation bar above
+      will show only the screens and functions available to that role. You can switch roles anytime with
+      the <b>Switch Role</b> button in the header.
+    </p>
+    <div class="grid2" style="margin-top:14px;">
+      <div class="role-card">
+        <h3> Participant</h3>
+        <p style="font-size:13px;color:var(--muted);">Pool entrants who make weekly picks and track their own survival.</p>
+        <ul>
+          <li>Add themselves as a participant</li>
+          <li>Submit one weekly pick (team can't repeat all season)</li>
+          <li>View their own pick history and results</li>
+        </ul>
+        <button class="btn" id="btnRoleParticipant">Continue as Participant</button>
+      </div>
+      <div class="role-card">
+        <h3> Commissioner (Admin)</h3>
+        <p style="font-size:13px;color:var(--muted);">The pool organizer who manages results and pool-wide state.</p>
+        <ul>
+          <li>Search/filter participants and view standings report</li>
+          <li>Record win / loss / pending results per team each week</li>
+          <li>Trigger eliminations, advance weeks, reset data</li>
+          <li>Access the built-in business-rule test panel</li>
+        </ul>
+        <button class="btn warn" id="btnRoleAdmin">Continue as Commissioner</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SCREEN 1: PARTICIPANT ============ -->
+<section id="screen-participant" class="screen">
+  <div class="card">
+    <h2>Participant Setup</h2>
+    <label for="newPartName">Add a new participant</label>
+    <input type="text" id="newPartName" placeholder="e.g. Jack H.">
+    <button class="btn" id="btnAddParticipant">Add Participant</button>
+    <div id="addPartMsg"></div>
+  </div>
+
+  <div class="card">
+    <h2>Make a Weekly Pick</h2>
+    <div class="grid2">
+      <div>
+        <label for="pickParticipant">Participant</label>
+        <select id="pickParticipant"></select>
+      </div>
+      <div>
+        <label for="pickWeek">Week</label>
+        <select id="pickWeek"></select>
+      </div>
+    </div>
+    <label for="pickTeam">Pick a team (one use per team, for the whole season)</label>
+    <select id="pickTeam"></select>
+    <button class="btn" id="btnSubmitPick">Submit Pick</button>
+    <div id="pickMsg"></div>
+  </div>
+
+  <div class="card">
+    <h2>My Pick History</h2>
+    <select id="historyParticipant"></select>
+    <table>
+      <thead><tr><th>Week</th><th>Team Picked</th><th>Result</th></tr></thead>
+      <tbody id="historyBody"></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============ SCREEN 2: ADMIN ============ -->
+<section id="screen-admin" class="screen">
+  <div class="card">
+    <h2>Pool Summary / Report</h2>
+    <div class="grid3">
+      <div class="stat"><div class="n" id="statAlive">0</div><div class="l">Alive</div></div>
+      <div class="stat"><div class="n" id="statDead">0</div><div class="l">Eliminated</div></div>
+      <div class="stat"><div class="n" id="statWeek">1</div><div class="l">Current Week</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Participants (Search / Filter)</h2>
+    <div class="grid2">
+      <input type="text" id="searchName" placeholder="Search by name...">
+      <select id="filterStatus">
+        <option value="all">All statuses</option>
+        <option value="alive">Alive only</option>
+        <option value="dead">Eliminated only</option>
+      </select>
+    </div>
+    <table>
+      <thead><tr><th>Name</th><th>Status</th><th>Picks Made</th><th>Eliminated Week</th></tr></thead>
+      <tbody id="participantTableBody"></tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>Record Game Results — Week <span id="adminCurrentWeek"></span></h2>
+    <p style="font-size:12px;color:var(--muted);">Only teams picked this week are listed. Set each to win, loss, or pending.</p>
+    <table>
+      <thead><tr><th>Team</th><th>Result</th></tr></thead>
+      <tbody id="resultsTableBody"></tbody>
+    </table>
+    <button class="btn warn" id="btnTriggerElim">Trigger Eliminations for This Week</button>
+    <div id="elimMsg"></div>
+  </div>
+
+  <div class="card">
+    <h2>Week Control &amp; Reset</h2>
+    <label for="advanceWeek">Current working week</label>
+    <select id="advanceWeek"></select>
+    <button class="btn danger" id="btnResetWeek">Reset This Week Only</button>
+    <button class="btn danger" id="btnResetAll">Reset to Seed Data</button>
+    <p style="font-size:11px;color:var(--muted);margin-top:6px;">
+      "Reset to Seed Data" wipes current data and restores the built-in sample participants, picks, and results —
+      it does not erase down to an empty pool.
+    </p>
+  </div>
+
+  <div class="card">
+    <h2>Admin Action Log</h2>
+    <div class="log" id="adminLog"></div>
+  </div>
+</section>
+
+<!-- ============ SCREEN 3: TESTS ============ -->
+<section id="screen-tests" class="screen">
+  <div class="card">
+    <h2>Built-in Business Rule &amp; Persistence Tests</h2>
+    <p style="font-size:12px;color:var(--muted);">Runs against an isolated in-memory test state — does not touch your real pool data.</p>
+    <button class="btn" id="btnRunTests">Run All Tests</button>
+    <table>
+      <thead><tr><th>#</th><th>Test</th><th>Rule</th><th>Result</th></tr></thead>
+      <tbody id="testResultsBody"></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============ SCREEN 4: HOW THIS SYSTEM WORKS (END PAGE) ============ -->
+<section id="screen-docs" class="screen">
+
+  <div class="card">
+    <h2>Personas</h2>
+    <div class="persona">
+      <div class="pcard">
+        <h3> Pat — Participant</h3>
+        <p style="font-size:13px;color:var(--muted);">
+          Pat is one of several friends in a season-long pool. Each week Pat logs in, picks one NFL team to
+          win, and checks whether last week's pick survived. Pat cannot pick the same team twice all season,
+          cannot submit twice in one week, and loses access to picking once eliminated.
+        </p>
+      </div>
+      <div class="pcard">
+        <h3> Dana — Commissioner (Admin)</h3>
+        <p style="font-size:13px;color:var(--muted);">
+          Dana runs the pool for the group. After NFL games finish each week, Dana marks every picked team
+          win, loss, or pending, triggers eliminations for that week, and keeps an eye on standings. Dana can
+          also correct a bad week with a week-only reset, or restore the whole pool to its seed data.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Requirements</h2>
+    <table class="req-table">
+      <thead><tr><th>ID</th><th>Shall Statement</th></tr></thead>
+      <tbody>
+        <tr><td class="req-id">FR-1</td><td>The system shall allow a participant to submit a weekly pick and the commissioner to record win, lost, or pending outcomes.</td></tr>
+        <tr><td class="req-id">FR-2</td><td>The system shall add a participant only when the name is non-empty and not already used by another participant, and shall show the rule error otherwise.</td></tr>
+        <tr><td class="req-id">FR-3</td><td>The system shall filter the participant list by name text and by status (all, alive, or eliminated).</td></tr>
+        <tr><td class="req-id">FR-4</td><td>The system shall eliminate every participant whose pick for the current week lost, and shall leave participants with a won or pending pick alive.</td></tr>
+        <tr><td class="req-id">FR-5</td><td>The system shall report the count of alive participants, eliminated participants, total participants, and the current week.</td></tr>
+        <tr><td class="req-id">NFR-1</td><td>The system shall save pick and survival data across browser reloads in <code>localStorage</code> while updating views in under 100 milliseconds.</td></tr>
+        <tr><td class="req-id">NFR-2</td><td>Reliability: on first load with no saved data, the system shall populate the sample participants, picks, and Week 1 results, observable as 4 participants with 2 Week 2 picks on the Participant screen.</td></tr>
+        <tr><td class="req-id">NFR-3</td><td>Usability: the system shall display the active role in the header and disable the Commissioner screen and Run Tests controls when the role is Participant.</td></tr>
+        <tr><td class="req-id">BR-1</td><td>The system shall reject a pick that reuses an NFL team a participant has already picked this season.</td></tr>
+        <tr><td class="req-id">BR-2</td><td>The system shall reject a second pick submission by the same participant for the same week.</td></tr>
+        <tr><td class="req-id">BR-3</td><td>The system shall reject a pick submitted by a participant who has already been eliminated.</td></tr>
+        <tr><td class="req-id">CON-1</td><td><b>Constraint:</b> The system shall operate solely client-side using <code>localStorage</code>, with no backend server or paid service.</td></tr>
+        <tr><td class="req-id">CON-2</td><td><b>Constraint:</b> The system shall not collect, store, or transmit real personal user data.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>System Reference (store names match the diagrams below)</h2>
+    <p style="font-size:13px;color:var(--muted);line-height:1.5;">
+      Entities: <b>Participant</b>, <b>Commissioner/Admin</b>, <b>Tester/Admin</b>.<br>
+      Stores (all persisted together under one <code>localStorage</code> key, modeled as four logical collections):<br>
+      <code>D1 Participants &amp; Standings</code> · <code>D2 Weekly Picks &amp; Results</code> ·
+      <code>D3 System State &amp; Week Config</code> · <code>D4 Action Log</code>.<br>
+      Core processes: <b>1.0 Manage Participants</b> (add participant, validate &amp; record picks, apply
+      week reset/change) · <b>2.0 Score Results &amp; Manage Standings</b> (accept results, determine
+      eliminations, update standings) · <b>3.0 Query Views &amp; Action Log</b> (search/filter, reports) ·
+      <b>4.0 Execute Isolated Test Suite</b>.
+    </p>
+  </div>
+
+<div class="card">
+  <h2>Context Diagram</h2>
+  <div class="diagram-box filled" id="diagram-context">
+    <img src="images/context.png" alt="Context diagram: one system process with every external entity and boundary-crossing data flow">
+    <div class="cap">Context Diagram: one system process with all external entities and boundary-crossing flows</div>
+  </div>
+</div>
+
+  <div class="card">
+    <h2>Level-0 DFD</h2>
+    <div class="diagram-box filled" id="diagram-level0">
+      <img src="images/level0dfd.png" alt="Level 0 DFD">
+      <div class="cap">Level-0 DFD — four numbered processes (1.0 Manage Participants, 2.0 Score Results &amp; Manage Standings, 3.0 Query Views &amp; Action Log, 4.0 Execute Isolated Test Suite) with stores D1–D4</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Level-1 DFDs (Exploded)</h2>
+    <div class="grid2">
+      <div class="diagram-box filled" id="diagram-level1-picks">
+        <img src="images/level1.png" alt="Level 1 DFD — Exploded 1.0 Manage Participants">
+        <div class="cap">Level-1 DFD — Exploded <b>1.0 Manage Participants</b>: 1.1 Add Participant · 1.2 Validate Pick (1.2a check BR-3, 1.2b check BR-2, 1.2c check BR-1) · 1.3 Record Accepted Pick · 1.4 Apply Week Reset / Change Week. Balanced against the 1.0 bubble on the Level-0 diagram, continued numbering.</div>
+      </div>
+      <div class="diagram-box filled" id="diagram-level1-admin">
+        <img src="images/2ndlevel1.png" alt="Level 1 DFD — Exploded 2.0 Score Results and Manage Standings">
+        <div class="cap">Level-1 DFD — Exploded <b>2.0 Score Results &amp; Manage Standings</b>: 2.1 Accept Result Entry · 2.2 Read Current-Week Picks &amp; Week Context · 2.3 Determine Eliminations (2.3a check result of picked team) · 2.4 Update Standings. Balanced against the 2.0 bubble on the Level-0 diagram, continued numbering.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>BPM Diagram</h2>
+    <div class="diagram-box filled" id="diagram-bpmn">
+      <img src="images/bpm.png" alt="BPMN Diagram — Survivor Pool weekly process">
+      <div class="cap">BPMN Diagram — swim lanes: Commissioner/Admin · System (Browser/localStorage) · Participant. Every task is tagged [Manual] or [System → DFD process]; each system task maps to a Level-1 process above (e.g. BR checks → 1.2a/1.2b/1.2c, result scoring → 2.2–2.4).</div>
+    </div>
+  </div>
+
+</section>
+
+<script>
+/* =========================================================
+   STATE & PERSISTENCE
+   Store names below match the DFD/context diagrams:
+     D1 Participants & Standings   -> state.participants
+     D2 Weekly Picks & Results     -> participant.picks (per participant) + state.weeklyResults
+     D3 System State & Week Config -> state.weekConfig
+     D4 Action Log                 -> state.actionLog
+========================================================= */
+const STORAGE_KEY = 'survivorPoolState_v2';
+const ROLE_KEY = 'survivorPoolRole_v2';
+const TEAMS = ["Arizona Cardinals","Atlanta Falcons","Baltimore Ravens","Buffalo Bills","Carolina Panthers",
+"Chicago Bears","Cincinnati Bengals","Cleveland Browns","Dallas Cowboys","Denver Broncos","Detroit Lions",
+"Green Bay Packers","Houston Texans","Indianapolis Colts","Jacksonville Jaguars","Kansas City Chiefs",
+"Las Vegas Raiders","Los Angeles Chargers","Los Angeles Rams","Miami Dolphins","Minnesota Vikings",
+"New England Patriots","New Orleans Saints","New York Giants","New York Jets","Philadelphia Eagles",
+"Pittsburgh Steelers","San Francisco 49ers","Seattle Seahawks","Tampa Bay Buccaneers","Tennessee Titans",
+"Washington Commanders"];
+const MAX_WEEKS = 18;
+const RULES = {
+  'BR-1': 'BR-1: Cannot reuse a team already picked this season.',
+  'BR-2': 'BR-2: A pick has already been submitted for this week.',
+  'BR-3': 'BR-3: Eliminated participants cannot submit picks.'
+};
+
+function defaultState(){
+  return {
+    participants: [],              // D1 Participants & Standings
+    weeklyResults: {},              // D2 Weekly Picks & Results (game outcomes per week/team)
+    weekConfig: { currentWeek: 1 }, // D3 System State & Week Config
+    actionLog: [],                  // D4 Action Log
+    nextId: 1
+  };
+}
+
+/* SEED DATA — sample participants, picks, and results so the prototype is
+   populated on first load. "Reset to Seed Data" restores exactly this. */
+function seedState(){
+  const st = defaultState();
+  ['Pat (Participant)','Jordan','Sam','Casey'].forEach(n => addParticipant(st, n, true));
+  const [pat, jordan, sam, casey] = st.participants;
+
+  // Week 1 picks
+  submitPick(st, pat.id, 1, 'Buffalo Bills', true);
+  submitPick(st, jordan.id, 1, 'Dallas Cowboys', true);
+  submitPick(st, sam.id, 1, 'Kansas City Chiefs', true);
+  submitPick(st, casey.id, 1, 'Miami Dolphins', true);
+
+  // Week 1 results: Dallas lost (eliminates Jordan), others pending/win
+  st.weeklyResults[1] = {
+    'Buffalo Bills': 'win',
+    'Dallas Cowboys': 'loss',
+    'Kansas City Chiefs': 'pending',
+    'Miami Dolphins': 'win'
+  };
+  processWeekResults(st, 1, true);
+
+  // Week 2: advance working week, give a couple of picks already in
+  st.weekConfig.currentWeek = 2;
+  submitPick(st, pat.id, 2, 'Philadelphia Eagles', true);
+  submitPick(st, sam.id, 2, 'San Francisco 49ers', true);
+
+  logAction(st, 'Seed Loaded', 'Sample participants, picks, and Week 1 results loaded.');
+  return st;
+}
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw) return JSON.parse(raw);
+    const seeded = seedState();
+    saveState(seeded);
+    return seeded;
+  }catch(e){ return seedState(); }
+}
+function saveState(st){ localStorage.setItem(STORAGE_KEY, JSON.stringify(st)); }
+
+let state = loadState();
+
+/* =========================================================
+   ROLE SELECTOR (Participant / Admin)
+========================================================= */
+let currentRole = localStorage.getItem(ROLE_KEY) || null; // 'participant' | 'admin' | null
+
+function setRole(role){
+  currentRole = role;
+  localStorage.setItem(ROLE_KEY, role);
+  applyRoleUI();
+  goToScreen(role === 'admin' ? 'admin' : 'participant');
+}
+
+function applyRoleUI(){
+  const badge = document.getElementById('roleBadge');
+  const navAdmin = document.getElementById('navAdmin');
+  const navTests = document.getElementById('navTests');
+
+  if(currentRole === 'admin'){
+    badge.textContent = 'Role: Commissioner (Admin)';
+    badge.className = 'admin';
+    navAdmin.disabled = false;
+    navTests.disabled = false;
+  } else if(currentRole === 'participant'){
+    badge.textContent = 'Role: Participant';
+    badge.className = 'participant';
+    navAdmin.disabled = true;   // admin functions hidden/disabled for participants
+    navTests.disabled = true;   // test panel is an admin/dev tool
+  } else {
+    badge.textContent = 'No role selected';
+    badge.className = '';
+    navAdmin.disabled = true;
+    navTests.disabled = true;
+  }
+}
+
+function goToScreen(name){
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const btn = document.querySelector(`nav button[data-screen="${name}"]`);
+  if(btn) btn.classList.add('active');
+  document.getElementById('screen-' + name).classList.add('active');
+}
+
+document.getElementById('btnRoleParticipant').addEventListener('click', () => setRole('participant'));
+document.getElementById('btnRoleAdmin').addEventListener('click', () => setRole('admin'));
+document.getElementById('btnSwitchRole').addEventListener('click', () => {
+  currentRole = null;
+  localStorage.removeItem(ROLE_KEY);
+  applyRoleUI();
+  goToScreen('home');
+});
+
+document.querySelectorAll('nav button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    if(btn.disabled) return;
+    goToScreen(btn.dataset.screen);
+  });
+});
+
+/* =========================================================
+   FUNCTION 1 — RECORD CREATION
+   addParticipant(state, name) -> new state with participant added
+========================================================= */
+function addParticipant(st, name, silent){
+  name = (name||'').trim();
+  if(!name) return {ok:false, ruleId:null, message:'Name cannot be empty.'};
+  if(st.participants.some(p => p.name.toLowerCase() === name.toLowerCase())){
+    return {ok:false, ruleId:null, message:'A participant with that name already exists.'};
+  }
+  const participant = { id: st.nextId++, name, alive: true, picks: {}, eliminatedWeek: null };
+  st.participants.push(participant);
+  if(!silent) logAction(st, 'Record Created', `Added participant "${name}" (id ${participant.id}).`);
+  return {ok:true};
+}
+
+/* =========================================================
+   FUNCTION 2 — RULE-DRIVEN DECISION / CALCULATION
+   validatePick(state, participantId, week, team) -> {valid, ruleId, message}
+   Pure-ish: reads state, does not mutate it.
+========================================================= */
+function validatePick(st, participantId, week, team){
+  const participant = st.participants.find(p => p.id === participantId);
+  if(!participant) return {valid:false, ruleId:null, message:'Participant not found.'};
+  if(!participant.alive){
+    return {valid:false, ruleId:'BR-3', message: RULES['BR-3']};
+  }
+  if(participant.picks[week]){
+    return {valid:false, ruleId:'BR-2', message: RULES['BR-2']};
+  }
+  const usedTeams = Object.values(participant.picks);
+  if(usedTeams.includes(team)){
+    return {valid:false, ruleId:'BR-1', message: RULES['BR-1']};
+  }
+  return {valid:true};
+}
+
+function submitPick(st, participantId, week, team, silent){
+  const result = validatePick(st, participantId, week, team);
+  if(!result.valid){
+    return result; // caller routes this into FUNCTION 6 (error handling)
+  }
+  const participant = st.participants.find(p => p.id === participantId);
+  participant.picks[week] = team;
+  if(!silent) logAction(st, 'Pick Submitted', `${participant.name} picked ${team} for week ${week}.`);
+  return {valid:true};
+}
+
+/* =========================================================
+   FUNCTION 3 — STATUS CHANGE
+   processWeekResults(state, week) -> mutates participant.alive based on weeklyResults
+   Pending = no change. Loss = eliminate. Win = no change.
+========================================================= */
+function processWeekResults(st, week, silent){
+  const results = st.weeklyResults[week] || {};
+  const eliminated = [];
+  st.participants.forEach(p => {
+    if(!p.alive) return;
+    const team = p.picks[week];
+    if(!team) return;
+    const outcome = results[team];
+    if(outcome === 'loss'){
+      p.alive = false;
+      p.eliminatedWeek = week;
+      eliminated.push(p.name);
+    }
+    // 'win' or 'pending' or undefined -> no status change
+  });
+  if(!silent){
+    logAction(st, 'Status Change', eliminated.length
+      ? `Week ${week} eliminations triggered: ${eliminated.join(', ')}.`
+      : `Week ${week} eliminations triggered: no eliminations.`);
+  }
+  return eliminated;
+}
+
+/* =========================================================
+   FUNCTION 4 — SEARCH / FILTER
+   filterParticipants(state, query, status) -> filtered array
+========================================================= */
+function filterParticipants(st, query, status){
+  query = (query||'').toLowerCase();
+  return st.participants.filter(p => {
+    const matchesName = p.name.toLowerCase().includes(query);
+    const matchesStatus = status === 'all' || (status === 'alive' && p.alive) || (status === 'dead' && !p.alive);
+    return matchesName && matchesStatus;
+  });
+}
+
+/* =========================================================
+   FUNCTION 5 — SUMMARY / REPORT
+   generateStandingsReport(state) -> {alive, dead, total, week}
+========================================================= */
+function generateStandingsReport(st){
+  const alive = st.participants.filter(p => p.alive).length;
+  const dead = st.participants.filter(p => !p.alive).length;
+  return { alive, dead, total: st.participants.length, week: st.weekConfig.currentWeek };
+}
+
+/* =========================================================
+   FUNCTION 6 — ERROR HANDLING CITING BUSINESS RULE ID
+   showRuleError(targetElId, ruleId, message) -> renders a standardized error
+========================================================= */
+function showRuleError(targetElId, ruleId, message){
+  const el = document.getElementById(targetElId);
+  el.innerHTML = `<div class="msg err"><b>${ruleId ? ruleId : 'Error'}</b> — ${message}</div>`;
+}
+function showOk(targetElId, message){
+  const el = document.getElementById(targetElId);
+  el.innerHTML = `<div class="msg ok">${message}</div>`;
+}
+
+function logAction(st, type, detail){
+  st.actionLog.unshift({ ts: new Date().toLocaleString(), type, detail });
+  if(st.actionLog.length > 200) st.actionLog.pop();
+}
+
+/* =========================================================
+   RENDERING (only touches elements that changed; perf-logged)
+========================================================= */
+function withPerf(fn){
+  const t0 = performance.now();
+  fn();
+  const t1 = performance.now();
+  document.getElementById('perf').textContent = `last render: ${(t1-t0).toFixed(2)} ms`;
+}
+
+function renderAll(){
+  withPerf(() => {
+    renderParticipantDropdowns();
+    renderHistory();
+    renderAdminStats();
+    renderParticipantTable();
+    renderResultsTable();
+    renderWeekSelectors();
+    renderAdminLog();
+  });
+}
+
+function renderParticipantDropdowns(){
+  const partSelects = [document.getElementById('pickParticipant'), document.getElementById('historyParticipant')];
+  partSelects.forEach(sel => {
+    const prev = sel.value;
+    sel.innerHTML = state.participants.map(p =>
+      `<option value="${p.id}">${p.name} ${p.alive ? '' : '(eliminated)'}</option>`).join('');
+    if(prev) sel.value = prev;
+  });
+
+  const teamSel = document.getElementById('pickTeam');
+  teamSel.innerHTML = TEAMS.map(t => `<option value="${t}">${t}</option>`).join('');
+}
+
+function renderWeekSelectors(){
+  const weekSel = document.getElementById('pickWeek');
+  const advSel = document.getElementById('advanceWeek');
+  const opts = Array.from({length: MAX_WEEKS}, (_,i) => i+1)
+    .map(w => `<option value="${w}">Week ${w}</option>`).join('');
+  [weekSel, advSel].forEach(sel => {
+    const prev = sel.value;
+    sel.innerHTML = opts;
+    sel.value = prev || state.weekConfig.currentWeek;
+  });
+  advSel.value = state.weekConfig.currentWeek;
+  document.getElementById('adminCurrentWeek').textContent = state.weekConfig.currentWeek;
+  document.getElementById('statWeek').textContent = state.weekConfig.currentWeek;
+}
+
+function renderHistory(){
+  const partId = parseInt(document.getElementById('historyParticipant').value);
+  const participant = state.participants.find(p => p.id === partId);
+  const body = document.getElementById('historyBody');
+  if(!participant){ body.innerHTML = ''; return; }
+  const rows = Object.keys(participant.picks).sort((a,b)=>a-b).map(week => {
+    const team = participant.picks[week];
+    const result = (state.weeklyResults[week] || {})[team] || 'pending';
+    return `<tr><td>${week}</td><td>${team}</td><td>${result}</td></tr>`;
+  });
+  body.innerHTML = rows.join('') || '<tr><td colspan="3">No picks yet.</td></tr>';
+}
+
+function renderAdminStats(){
+  const report = generateStandingsReport(state);
+  document.getElementById('statAlive').textContent = report.alive;
+  document.getElementById('statDead').textContent = report.dead;
+}
+
+function renderParticipantTable(){
+  const query = document.getElementById('searchName').value;
+  const status = document.getElementById('filterStatus').value;
+  const rows = filterParticipants(state, query, status).map(p => `
+    <tr>
+      <td>${p.name}</td>
+      <td><span class="badge ${p.alive ? 'alive' : 'dead'}">${p.alive ? 'Alive' : 'Eliminated'}</span></td>
+      <td>${Object.keys(p.picks).length}</td>
+      <td>${p.eliminatedWeek ?? '—'}</td>
+    </tr>`).join('');
+  document.getElementById('participantTableBody').innerHTML = rows || '<tr><td colspan="4">No participants match.</td></tr>';
+}
+
+function renderResultsTable(){
+  const week = state.weekConfig.currentWeek;
+  const pickedTeams = [...new Set(state.participants.map(p => p.picks[week]).filter(Boolean))];
+  const results = state.weeklyResults[week] || {};
+  const rows = pickedTeams.map(team => `
+    <tr>
+      <td>${team}</td>
+      <td>
+        <select data-team="${team}" class="resultSelect">
+          <option value="pending" ${((results[team]||'pending')==='pending')?'selected':''}>Pending</option>
+          <option value="win" ${(results[team]==='win')?'selected':''}>Win</option>
+          <option value="loss" ${(results[team]==='loss')?'selected':''}>Loss</option>
+        </select>
+      </td>
+    </tr>`).join('');
+  document.getElementById('resultsTableBody').innerHTML = rows || '<tr><td colspan="2">No picks submitted for this week yet.</td></tr>';
+
+  document.querySelectorAll('.resultSelect').forEach(sel => {
+    sel.addEventListener('change', () => {
+      const team = sel.getAttribute('data-team');
+      if(!state.weeklyResults[week]) state.weeklyResults[week] = {};
+      state.weeklyResults[week][team] = sel.value;
+      logAction(state, 'Result Recorded', `Week ${week}: ${team} set to "${sel.value}".`);
+      saveState(state);
+      renderAdminLog();
+    });
+  });
+}
+
+function renderAdminLog(){
+  document.getElementById('adminLog').innerHTML = state.actionLog
+    .map(l => `<div><b>${l.ts}</b> — [${l.type}] ${l.detail}</div>`).join('') || '<div>No actions logged yet.</div>';
+}
+
+/* =========================================================
+   EVENT WIRING
+========================================================= */
+document.getElementById('btnAddParticipant').addEventListener('click', () => {
+  withPerf(() => {
+    const nameEl = document.getElementById('newPartName');
+    const res = addParticipant(state, nameEl.value);
+    if(!res.ok){
+      showRuleError('addPartMsg', null, res.message);
+    } else {
+      nameEl.value = '';
+      saveState(state);
+      showOk('addPartMsg', 'Participant added.');
+      renderAll();
+    }
+  });
+});
+
+document.getElementById('btnSubmitPick').addEventListener('click', () => {
+  withPerf(() => {
+    const participantId = parseInt(document.getElementById('pickParticipant').value);
+    const week = parseInt(document.getElementById('pickWeek').value);
+    const team = document.getElementById('pickTeam').value;
+    if(!participantId){ showRuleError('pickMsg', null, 'Add a participant first.'); return; }
+    const result = submitPick(state, participantId, week, team);
+    if(!result.valid){
+      showRuleError('pickMsg', result.ruleId, result.message);
+    } else {
+      saveState(state);
+      showOk('pickMsg', `Pick saved: week ${week} → ${team}.`);
+      renderAll();
+    }
+  });
+});
+
+document.getElementById('historyParticipant').addEventListener('change', () => withPerf(renderHistory));
+document.getElementById('searchName').addEventListener('input', () => withPerf(renderParticipantTable));
+document.getElementById('filterStatus').addEventListener('change', () => withPerf(renderParticipantTable));
+
+document.getElementById('advanceWeek').addEventListener('change', (e) => {
+  withPerf(() => {
+    state.weekConfig.currentWeek = parseInt(e.target.value);
+    logAction(state, 'Week Changed', `Working week set to ${state.weekConfig.currentWeek}.`);
+    saveState(state);
+    renderAll();
+  });
+});
+
+document.getElementById('btnTriggerElim').addEventListener('click', () => {
+  withPerf(() => {
+    const week = state.weekConfig.currentWeek;
+    const eliminated = processWeekResults(state, week);
+    saveState(state);
+    document.getElementById('elimMsg').innerHTML = eliminated.length
+      ? `<div class="msg ok">Eliminated: ${eliminated.join(', ')}</div>`
+      : `<div class="msg ok">No eliminations this week.</div>`;
+    renderAll();
+  });
+});
+
+document.getElementById('btnResetWeek').addEventListener('click', () => {
+  if(!confirm('Reset all picks and results for the current week? Participants eliminated this week will be restored.')) return;
+  withPerf(() => {
+    const week = state.weekConfig.currentWeek;
+    delete state.weeklyResults[week];
+    state.participants.forEach(p => {
+      delete p.picks[week];
+      if(p.eliminatedWeek === week){ p.alive = true; p.eliminatedWeek = null; }
+    });
+    logAction(state, 'Data Reset', `Week ${week} picks and results cleared.`);
+    saveState(state);
+    renderAll();
+  });
+});
+
+document.getElementById('btnResetAll').addEventListener('click', () => {
+  if(!confirm('This wipes current data and restores the built-in seed data (sample participants, picks, and results). Continue?')) return;
+  withPerf(() => {
+    state = seedState();
+    saveState(state);
+    renderAll();
+  });
+});
+
+/* =========================================================
+   TEST PANEL — exercises FUNCTION 2 and FUNCTION 3 in isolation
+========================================================= */
+function runTests(){
+  const results = [];
+  function assert(name, rule, condition){
+    results.push({ name, rule, pass: !!condition });
+  }
+
+  // Isolated test state — never touches real app state/localStorage
+  let t = defaultState();
+  addParticipant(t, 'Alice');
+  addParticipant(t, 'Bob');
+  const alice = t.participants[0].id;
+  const bob = t.participants[1].id;
+
+  // T1: valid first pick
+  let r = submitPick(t, alice, 1, 'Buffalo Bills');
+  assert('Valid new pick is accepted', '-', r.valid === true);
+
+  // T2: BR-2 duplicate week
+  r = submitPick(t, alice, 1, 'Dallas Cowboys');
+  assert('Second submission same week is rejected', 'BR-2', r.valid === false && r.ruleId === 'BR-2');
+
+  // T3: BR-1 reused team
+  r = submitPick(t, alice, 2, 'Buffalo Bills');
+  assert('Reused team is rejected', 'BR-1', r.valid === false && r.ruleId === 'BR-1');
+
+  // T4: valid second week, different team
+  r = submitPick(t, alice, 2, 'Dallas Cowboys');
+  assert('Valid pick for new week with new team is accepted', '-', r.valid === true);
+
+  // T5: pending result does not eliminate
+  t.weeklyResults[1] = { 'Buffalo Bills': 'pending' };
+  processWeekResults(t, 1);
+  assert('Pending result does not eliminate', '-', t.participants[0].alive === true);
+
+  // T6: loss result eliminates
+  t.weeklyResults[2] = { 'Dallas Cowboys': 'loss' };
+  processWeekResults(t, 2);
+  assert('Loss result eliminates participant', '-', t.participants[0].alive === false);
+
+  // T7: BR-3 eliminated participant cannot pick
+  r = submitPick(t, alice, 3, 'Miami Dolphins');
+  assert('Eliminated participant cannot submit a pick', 'BR-3', r.valid === false && r.ruleId === 'BR-3');
+
+  // T8: Bob unaffected (independent participant state)
+  r = submitPick(t, bob, 1, 'Buffalo Bills');
+  assert('A different participant may pick a team already used by someone else', '-', r.valid === true);
+
+  // T9: localStorage persistence round-trip (uses a throwaway key, not the real state)
+  const testKey = '__survivor_test_key__';
+  localStorage.setItem(testKey, JSON.stringify(t));
+  const reloaded = JSON.parse(localStorage.getItem(testKey));
+  localStorage.removeItem(testKey);
+  assert('State persists and reloads correctly via localStorage', '-', reloaded.participants.length === t.participants.length);
+
+  const body = document.getElementById('testResultsBody');
+  body.innerHTML = results.map((r,i) => `
+    <tr>
+      <td>${i+1}</td>
+      <td>${r.name}</td>
+      <td>${r.rule}</td>
+      <td class="${r.pass ? 'pass':'fail'}">${r.pass ? '✔ PASS' : '✘ FAIL'}</td>
+    </tr>`).join('');
+}
+document.getElementById('btnRunTests').addEventListener('click', () => withPerf(runTests));
+
+/* =========================================================
+   INIT
+========================================================= */
+applyRoleUI();
+renderAll();
+</script>
+</body>
+</html>
